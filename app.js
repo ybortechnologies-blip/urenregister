@@ -38,7 +38,7 @@
     $('savedAt').textContent='Bewaard '+nowHM();
   }
   function save(okMsg){
-    try{ persist(); render(); status(okMsg||'Opgeslagen','ok'); }
+    try{ persist(); render(); showImport(); status(okMsg||'Opgeslagen','ok'); }
     catch(e){ render(); status('Opslaan mislukt: het geheugen van de browser is vol of geblokkeerd.','warn'); }
   }
   if(navigator.storage && navigator.storage.persist){ try{ navigator.storage.persist(); }catch(e){} }
@@ -681,10 +681,33 @@
     state.running=null; afterAct(); save('Lopende bon gewist.');
   };
 
+  // ---------- eenmalig de oude bonnen inladen (versleuteld bestand + code) ----------
+  function b64(s){ var b=atob(s), u=new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
+  function showImport(){ $('importPanel').hidden = !(state && !state.importedOld && state.entries.length<20); }
+  $('impBtn').onclick=function(){
+    var code=$('impCode').value.trim().toUpperCase().replace(/\s+/g,''), st=$('impStatus');
+    if(!code){ st.textContent='Typ eerst de code.'; st.className='status warn'; return; }
+    if(!(window.crypto && crypto.subtle)){ st.textContent='Dit toestel kan het bestand niet openen.'; st.className='status warn'; return; }
+    st.textContent='Bezig met inladen…'; st.className='status';
+    fetch('import.enc.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('nofile'); return r.json(); }).then(function(f){
+      return crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']).then(function(k){
+        return crypto.subtle.deriveKey({name:'PBKDF2', salt:b64(f.salt), iterations:f.iter, hash:'SHA-256'}, k, {name:'AES-GCM', length:256}, false, ['decrypt']);
+      }).then(function(key){ return crypto.subtle.decrypt({name:'AES-GCM', iv:b64(f.iv)}, key, b64(f.ct)); });
+    }).then(function(buf){
+      var s=JSON.parse(new TextDecoder().decode(buf));
+      if(!s || !Array.isArray(s.entries)) throw new Error('bad');
+      s.importedOld=true; state=fix(s); fillBiz(); save('Ingeladen: '+state.entries.length+' bonnen.'); showImport();
+      status('Je oude bonnen zijn ingeladen: '+state.entries.length+' bonnen.','ok');
+    }).catch(function(e){
+      st.textContent = e && e.message==='nofile' ? 'Het importbestand is niet (meer) beschikbaar.' : 'Die code klopt niet. Controleer hem en probeer opnieuw.';
+      st.className='status warn';
+    });
+  };
+
   // ---------- start ----------
   load().then(function(s){
     state=fix(s);
-    fillBiz(); resetForm(); render();
+    fillBiz(); resetForm(); render(); showImport();
     try{ if(!localStorage.getItem(KEY)) persist(); }catch(e){}
     setInterval(tickRun, 5000);
     document.addEventListener('visibilitychange', function(){ if(!document.hidden) render(); });

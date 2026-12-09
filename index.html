@@ -170,6 +170,12 @@ h3{font-size:18px;margin-top:4px}
 <div class="wrap" id="app">
   <header class="top"><h1>Urenregister</h1><span class="saved" id="savedAt"></span></header>
 
+  <section class="panel" id="importPanel" hidden>
+    <div class="sec-head"><h2>Je oude bonnen inladen</h2><p>Typ de code die Claude je gaf en tik op Inladen. Dit moet je maar één keer doen.</p></div>
+    <div class="actions"><input type="text" id="impCode" placeholder="code" autocapitalize="characters" autocorrect="off" spellcheck="false" style="flex:1;text-transform:uppercase;letter-spacing:.15em"><button class="primary" id="impBtn" style="flex:none">Inladen</button></div>
+    <div class="status" id="impStatus" role="status"></div>
+  </section>
+
   <section class="panel run" id="runPanel" aria-label="Nu bezig">
     <div class="earn"><div class="earn-amt num" id="earnAmt">€ 0,00</div></div>
     <button class="ghost small today-btn" id="todayBtn" aria-expanded="false">Wat heb ik vandaag gedaan?</button>
