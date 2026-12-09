@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Urenregister</title>
+<meta name="description" content="Urenregister met automatische locatie bij aankomst">
+<meta name="theme-color" content="#10161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Uren">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --ink:#16212c; --muted:#5d6b78; --line:#d5dce3;
+  --drive:#b5650a; --drive-soft:#fbeedd; --site:#0d6a86; --site-soft:#dcf0f6;
+  --accent:#16212c; --accent-ink:#ffffff; --warn:#a33a1e; --ok:#2f7a45;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#10161c; --surface:#18212a; --ink:#e7edf2; --muted:#93a2b0; --line:#2b3743;
+  --drive:#f0a04b; --drive-soft:#3a2a16; --site:#5cc2df; --site-soft:#173640;
+  --accent:#e7edf2; --accent-ink:#10161c; --warn:#ff8b6b; --ok:#7fd196; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;
+  padding-top:max(16px,env(safe-area-inset-top,0px));padding-bottom:max(40px,env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;letter-spacing:.01em;text-wrap:balance}
+h1{font-size:30px} h2{font-size:22px}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--site);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.sec-head{display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.sec-head h2::first-letter{text-transform:uppercase}
+.sec-head p{margin:0;font-size:14px;color:var(--muted)}
+.muted{color:var(--muted)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.saved{font-size:13px;color:var(--muted)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);border-radius:12px;padding:4px}
+.tab{padding:10px 6px;border-radius:9px;font-weight:600;color:var(--muted)}
+.tab[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.nav{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;margin-top:12px}
+.icon-btn{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:22px;line-height:1}
+.nav-mid{text-align:center;min-width:0}
+.nav-title{font-family:var(--display);font-size:24px;font-weight:700;line-height:1.1}
+.nav-title::first-letter{text-transform:uppercase}
+.nav-sub{font-size:14px;color:var(--muted)}
+.tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;background:var(--ink);color:var(--bg);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:3px;font-family:var(--body)}
+.nav-tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center;justify-content:center}
+.pick{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);font-weight:600}
+.pick input{width:auto}
+.ghost{border:1px solid var(--line);background:var(--surface);padding:9px 14px;border-radius:10px;font-weight:600}
+.ghost.small{padding:7px 12px;font-size:14px}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
+.dbtn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 2px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-width:0}
+.dbtn .dn{font-size:12px;font-weight:700;text-transform:uppercase;color:var(--muted)}
+.dbtn .dd{font-family:var(--display);font-size:22px;font-weight:700;line-height:1}
+.dbtn .da{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dbtn.has{background:var(--site-soft);border-color:var(--site)}
+.dbtn.has .da{color:var(--site)}
+.dbtn.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.strip-hint{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
+.weeks{margin-top:12px;display:flex;flex-direction:column}
+.wk{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:10px 4px;border-top:1px solid var(--line);text-align:left;width:100%}
+.wk:first-child{border-top:0}
+.wk .wn{font-weight:700} .wk .wd{font-size:14px;color:var(--muted);min-width:0} .wk .wa{font-weight:700} .wk .chev{color:var(--muted);font-size:18px}
+.wk.now .wn::after{content:"nu";margin-left:6px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 7px;vertical-align:2px}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border-radius:10px;padding:12px;min-width:0}
+.tile.d{background:var(--drive-soft)} .tile.s{background:var(--site-soft)}
+.tile .lbl{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+.tile.d .lbl{color:var(--drive)} .tile.s .lbl{color:var(--site)}
+.tile .h{font-family:var(--display);font-size:28px;font-weight:700;line-height:1.1}
+.tile .e{font-size:14px;color:var(--muted)}
+.totals{margin-top:14px;display:flex;flex-direction:column;gap:4px}
+.row{display:flex;justify-content:space-between;gap:12px}
+.row.big{font-family:var(--display);font-size:26px;font-weight:700;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.list{display:flex;flex-direction:column}
+.day{padding-top:14px} .day:first-child{padding-top:0}
+.day-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding-bottom:6px;border-bottom:2px solid var(--ink);width:100%;text-align:left}
+.day-name{font-family:var(--display);font-size:22px;font-weight:700}
+.day-name::first-letter{text-transform:uppercase}
+.day-tot{font-weight:700} .day-tot small{font-size:12px;font-weight:500;color:var(--muted);margin-right:6px}
+.item{display:grid;grid-template-columns:1fr auto;gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.day-head + .item{border-top:0}
+.list.single .item:first-child{border-top:0;padding-top:0}
+.place{font-weight:600;overflow-wrap:anywhere}
+.time{display:block;font-family:var(--display);font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chip{font-size:13px;border-radius:999px;padding:2px 9px;font-weight:600}
+.chip.d{background:var(--drive-soft);color:var(--drive)} .chip.s{background:var(--site-soft);color:var(--site)}
+.chip.m{background:transparent;border:1px solid var(--drive);color:var(--drive)}
+.note{font-size:14px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.addr{font-size:14px;color:var(--site);margin-top:4px;overflow-wrap:anywhere}
+.addr a{color:inherit;font-weight:600;margin-left:8px}
+.amt{text-align:right;font-weight:600;white-space:nowrap}
+.item-acts{display:flex;gap:4px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
+.item-acts button{font-size:14px;padding:4px 6px;color:var(--site);font-weight:600}
+.item-acts .del{color:var(--warn)}
+.empty{color:var(--muted);padding:6px 0}
+form{display:flex;flex-direction:column;gap:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted);min-width:0}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+label.d input{border-color:var(--drive)} label.s input{border-color:var(--site)}
+label.d{color:var(--drive)} label.s{color:var(--site)}
+.hint{font-size:12px;font-weight:400;color:var(--muted)}
+.datefull{font-size:14px;font-weight:600;color:var(--ink)}
+.datefull::first-letter{text-transform:uppercase}
+.moment{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
+.moment legend{font-size:13px;font-weight:600;color:var(--drive);padding:0;margin-bottom:4px}
+.seg{position:relative;flex-direction:row;color:var(--ink);font-size:14px;line-height:1.25}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:flex;flex-direction:column;gap:3px;width:100%;height:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);cursor:pointer}
+.seg small{font-size:12px;font-weight:500;color:var(--muted)}
+.seg input:checked + span{border-color:var(--drive);background:var(--drive-soft);box-shadow:inset 0 0 0 1px var(--drive)}
+.preview{font-size:14px}
+.primary{background:var(--accent);color:var(--accent-ink);padding:12px 18px;border-radius:10px;font-weight:600;flex:1}
+.status{font-size:14px;min-height:1.4em}
+.status.warn{color:var(--warn)} .status.ok{color:var(--ok)}
+.settings{display:flex;flex-direction:column;gap:12px}
+details summary{cursor:pointer;font-weight:600}
+h3{font-size:18px;margin-top:4px}
+.inv{margin-top:14px;display:flex;flex-direction:column;gap:6px}
+.inv .primary{flex:none;width:100%}
+.inv .primary:disabled{opacity:.45;cursor:default}
+.inv-hint{font-size:13px;color:var(--muted);margin:0}
+.inv-hint.warn{color:var(--warn)}
+.run{border:2px solid var(--ink)}
+.earn{margin-bottom:8px;color:var(--ok);text-align:center}
+.earn-amt{font-family:var(--display);font-size:56px;font-weight:700;line-height:1}
+.today-btn{display:block;margin:0 auto 12px}
+.today-list{margin-bottom:14px;border-top:1px solid var(--line)}
+.tl-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.tl-time{font-family:var(--display);font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl-what{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.tl-sub{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+.tl-amt{font-weight:700;white-space:nowrap}
+.tl-row.live .tl-time,.tl-row.live .tl-amt{color:var(--ok)}
+.tl-empty{color:var(--muted);padding:9px 0;font-size:14px}
+.run-live{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-radius:10px;padding:12px;margin-bottom:12px}
+.run-live.d{background:var(--drive-soft);color:var(--drive)} .run-live.s{background:var(--site-soft);color:var(--site)}
+.run-state{font-family:var(--display);font-size:22px;font-weight:700}
+.run-clock{font-family:var(--display);font-size:40px;font-weight:700;line-height:1}
+.loc{display:flex;gap:8px;align-items:flex-start;font-size:15px;margin:2px 0 12px;color:var(--site);font-weight:600;overflow-wrap:anywhere}
+.loc .pin{flex:none;width:18px;height:18px;margin-top:2px}
+.loc .muted{font-weight:500}
+.run-btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.run-btns .primary{flex:none;padding:16px 18px;font-size:18px}
+.run-more{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;margin-top:12px}
+.run-more .pick input{padding:6px 10px}
+.run-links{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+.run-links button{font-size:14px;font-weight:600;color:var(--site);padding:4px 0}
+.run-links .del{color:var(--warn)}
+.check{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink);font-weight:500}
+.check input{width:22px;height:22px}
+@media (prefers-reduced-motion:no-preference){.primary,.ghost,.icon-btn,.dbtn,.tab{transition:transform .08s}.primary:active,.ghost:active,.icon-btn:active,.dbtn:active,.tab:active{transform:scale(.97)}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header class="top"><h1>Urenregister</h1><span class="saved" id="savedAt"></span></header>
+
+  <section class="panel run" id="runPanel" aria-label="Nu bezig">
+    <div class="earn"><div class="earn-amt num" id="earnAmt">€ 0,00</div></div>
+    <button class="ghost small today-btn" id="todayBtn" aria-expanded="false">Wat heb ik vandaag gedaan?</button>
+    <div class="today-list" id="todayList" hidden></div>
+    <div class="sec-head"><h2>Nu bezig</h2><p id="runSub"></p></div>
+    <div class="run-live" id="runLive" hidden><span class="run-state" id="runState"></span><span class="run-clock num" id="runClock"></span></div>
+    <div class="loc" id="rLoc" hidden></div>
+    <div class="grid2" id="runFields" hidden>
+      <label for="rPlace">Werf / klant<input type="text" id="rPlace" placeholder="bv. Waterlink"></label>
+      <label for="rNote">Notitie<input type="text" id="rNote" placeholder="optioneel"></label>
+    </div>
+    <div class="run-btns">
+      <button class="primary" id="runMain">Vertrokken</button>
+      <button class="ghost" id="runAlt" hidden></button>
+    </div>
+    <div class="run-more">
+      <label class="pick" for="runTime">Tijd <input type="time" id="runTime"></label>
+      <span class="hint">Vergeten te tikken? Zet eerst de juiste tijd.</span>
+    </div>
+    <div class="run-links"><button id="runLocBtn" hidden>Locatie opnieuw ophalen</button><button id="runStop" hidden>Klaar, geen rit meer</button><button class="del" id="runCancel" hidden>Annuleren</button></div>
+    <div class="status" id="status4" role="status"></div>
+  </section>
+
+  <section class="panel" aria-label="Kies periode">
+    <div class="tabs" role="group" aria-label="Bekijk per">
+      <button class="tab" id="vDay" aria-pressed="false">Dag</button>
+      <button class="tab" id="vWeek" aria-pressed="false">Week</button>
+      <button class="tab" id="vMonth" aria-pressed="false">Maand</button>
+    </div>
+    <div class="nav">
+      <button class="icon-btn" id="prev" aria-label="Vorige">‹</button>
+      <div class="nav-mid"><div class="nav-title" id="navTitle">&nbsp;</div><div class="nav-sub num" id="navSub"></div></div>
+      <button class="icon-btn" id="next" aria-label="Volgende">›</button>
+    </div>
+    <div class="nav-tools">
+      <label class="pick" for="pickDate">Kies datum <input type="date" id="pickDate"></label>
+      <button class="ghost small" id="goToday">Naar vandaag</button>
+    </div>
+    <div id="weekStrip" hidden><div class="strip" id="strip"></div><div class="strip-hint">Tik op een dag om de bonnen van die dag te zien</div></div>
+    <div id="monthWeeks" hidden><div class="weeks" id="weeks"></div></div>
+  </section>
+
+  <section class="panel" aria-label="Totaal">
+    <div class="sec-head"><h2 id="sumTitle">Totaal</h2><p id="sumSub"></p></div>
+    <div class="sum">
+      <div class="tile d"><div class="lbl">Onderweg (aangerekend)</div><div class="h num" id="sDriveH">0u</div><div class="e num" id="sDriveE"></div></div>
+      <div class="tile s"><div class="lbl">Op locatie</div><div class="h num" id="sSiteH">0u</div><div class="e num" id="sSiteE"></div></div>
+    </div>
+    <div class="totals num"><div class="row big"><span>Te factureren</span><span id="tInc"></span></div></div>
+    <div class="actions" style="margin-top:14px">
+      <button class="ghost" id="copyBtn">Kopieer overzicht</button>
+      <button class="ghost" id="csvBtn">Download CSV</button>
+    </div>
+    <div class="inv">
+      <button class="primary" id="invBtn">Factuur maken (PDF)</button>
+      <p class="inv-hint" id="invHint"></p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="sec-head" style="flex-direction:row;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+      <div style="min-width:0"><h2 id="listTitle">Bonnen</h2><p id="listSub"></p></div>
+      <button class="ghost small" id="addBtn">+ Nieuwe bon</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section class="panel" id="formPanel">
+    <div class="sec-head"><h2 id="formTitle">Nieuwe bon invullen</h2><p id="formSub">Vul in wat je deed en tik op Opslaan.</p></div>
+    <form id="form" autocomplete="off">
+      <label for="fDate">Datum<input type="date" id="fDate" required><span class="datefull" id="fDateFull"></span></label>
+      <div class="grid2">
+        <label for="fFrom">Begin<input type="time" id="fFrom"></label>
+        <label for="fTo">Einde<input type="time" id="fTo"></label>
+      </div>
+      <span class="hint" id="fDur"></span>
+      <label for="fPlace">Werf / klant<input type="text" id="fPlace" placeholder="bv. Waterlink"></label>
+      <label for="fAddr">Adres (locatie)<input type="text" id="fAddr" placeholder="wordt vanzelf ingevuld bij Aangekomen"></label>
+      <div class="grid2">
+        <label class="d" for="fDrive">Uren onderweg<input type="text" id="fDrive" placeholder="bv. 1u30" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <label class="s" for="fSite">Uren op locatie<input type="text" id="fSite" placeholder="bv. 7u15" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      </div>
+      <fieldset class="moment">
+        <legend>Wanneer was deze rit?</legend>
+        <label class="seg" for="mStart"><input type="radio" name="moment" id="mStart" value="start"><span>Begin van de dag<small id="mStartSub">eerste 30 min niet aangerekend</small></span></label>
+        <label class="seg" for="mMid"><input type="radio" name="moment" id="mMid" value="mid"><span>Tussendoor<small>telt volledig mee</small></span></label>
+        <label class="seg" for="mEnd"><input type="radio" name="moment" id="mEnd" value="end"><span>Einde van de dag<small id="mEndSub">eerste 30 min niet aangerekend</small></span></label>
+      </fieldset>
+      <span class="hint">Schrijf uren en minuten zo: 1u30 of 1u37. Vul je begin en einde in, dan moet je maar één van de twee invullen: de andere rekent zich vanzelf uit.</span>
+      <label for="fNote">Notitie<input type="text" id="fNote" placeholder="optioneel"></label>
+      <div class="preview num muted" id="preview"></div>
+      <div class="actions">
+        <button type="submit" class="primary" id="saveBtn">Opslaan</button>
+        <button type="button" class="ghost" id="cancelBtn" hidden>Annuleren</button>
+      </div>
+      <div class="status" id="status" role="status"></div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>Factuurgegevens</summary>
+      <div class="settings" style="margin-top:12px">
+        <h3>Jouw gegevens</h3>
+        <label for="bName">Naam of handelsnaam<input type="text" id="bName"></label>
+        <label for="bStreet">Straat en nummer<input type="text" id="bStreet"></label>
+        <label for="bCity">Postcode en gemeente<input type="text" id="bCity"></label>
+        <div class="grid2">
+          <label for="bPhone">Telefoon<input type="text" inputmode="tel" id="bPhone"></label>
+          <label for="bEmail">E-mail<input type="text" inputmode="email" id="bEmail" autocapitalize="off"></label>
+        </div>
+        <label for="bKbo">Ondernemingsnummer / btw-nummer<input type="text" id="bKbo" placeholder="bv. BE 0123.456.789"></label>
+        <div class="grid2">
+          <label for="bIban">IBAN<input type="text" id="bIban" placeholder="BE00 0000 0000 0000"></label>
+          <label for="bBic">BIC (optioneel)<input type="text" id="bBic"></label>
+        </div>
+        <h3>Klant</h3>
+        <label for="cName">Naam bedrijf<input type="text" id="cName"></label>
+        <label for="cStreet">Straat en nummer<input type="text" id="cStreet"></label>
+        <label for="cCity">Postcode en gemeente<input type="text" id="cCity"></label>
+        <label for="cVat">Btw-nummer klant<input type="text" id="cVat" placeholder="bv. BE 0987.654.321"></label>
+        <h3>Factuur</h3>
+        <div class="grid2">
+          <label for="bTerm">Betalingstermijn (dagen)<input type="text" inputmode="numeric" id="bTerm"></label>
+          <label for="bNext">Volgend factuurnummer<input type="text" id="bNext"></label>
+        </div>
+        <span class="hint">Zolang er gegevens ontbreken, staat er CONCEPT op de factuur en telt het factuurnummer niet op.</span>
+        <div class="actions"><button class="ghost" id="saveBiz">Gegevens bewaren</button></div>
+        <div class="status" id="status3" role="status"></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>Tarieven, locatie en back-up</summary>
+      <div class="settings" style="margin-top:12px">
+        <div class="grid2">
+          <label class="d" for="rDrive">€ per uur onderweg<input type="text" inputmode="decimal" id="rDrive"></label>
+          <label class="s" for="rSite">€ per uur op locatie<input type="text" inputmode="decimal" id="rSite"></label>
+        </div>
+        <label class="d" for="rFree">Minuten die je niet aanrekent bij de rit aan het begin en aan het einde van de dag<input type="text" inputmode="numeric" id="rFree"></label>
+        <label class="check" for="locOn"><input type="checkbox" id="locOn"> Locatie automatisch opslaan bij Aangekomen</label>
+        <div class="actions"><button class="ghost" id="saveRates">Instellingen bewaren</button></div>
+        <h3>Back-up</h3>
+        <span class="hint">Alles wordt op deze gsm bewaard. Maak af en toe een back-up en zet die in je Google Drive.</span>
+        <div class="actions">
+          <button class="ghost" id="backupBtn">Back-up maken</button>
+          <label class="ghost" for="restoreFile" style="flex-direction:row;color:var(--ink);font-size:16px;cursor:pointer">Back-up terugzetten<input type="file" id="restoreFile" accept="application/json,.json" hidden></label>
+        </div>
+        <div class="status" id="status2" role="status"></div>
+      </div>
+    </details>
+  </section>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
