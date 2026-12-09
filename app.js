@@ -498,7 +498,7 @@
     return new Promise(function(res){
       if(!('geolocation' in navigator)) return res({err:'Deze browser kan geen locatie bepalen.'});
       navigator.geolocation.getCurrentPosition(function(p){ res({lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy}); }, function(e){
-        res({err: e.code===1 ? 'Locatie geweigerd. Zet locatie aan voor Safari: Instellingen → Privacy → Locatievoorzieningen → Safari-websites → Bij gebruik.' : e.code===3 ? 'Locatie zoeken duurde te lang.' : 'Locatie niet gevonden.'});
+        res({err: e.code===1 ? 'Locatie geweigerd. Zet ze aan in je iPhone-instellingen → Chrome (of Safari) → Locatie → "Bij gebruik van app". Tik daarna op "Locatie ophalen".' : e.code===3 ? 'Locatie zoeken duurde te lang.' : 'Locatie niet gevonden.'});
       }, {enableHighAccuracy:true, timeout:15000, maximumAge:30000});
     });
   }
