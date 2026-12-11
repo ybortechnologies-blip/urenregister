@@ -36,7 +36,47 @@
       localStorage.setItem(BKEY, JSON.stringify(b));
     }catch(e){}
     $('savedAt').textContent='Bewaard '+nowHM();
+    syncSoon();
   }
+
+  // ---------- automatisch naar Google Drive (via eigen Apps Script) ----------
+  var SKEY='uren-sync', syncTimer=null, syncBusy=false;
+  function syncCfg(){ try{ return JSON.parse(localStorage.getItem(SKEY)||'{}')||{}; }catch(e){ return {}; } }
+  function syncSet(c){ try{ localStorage.setItem(SKEY, JSON.stringify(c)); }catch(e){} syncShow(); }
+  function syncShow(msg, kind){
+    var c=syncCfg(), b=$('syncBadge'), t=$('syncAt'); if(!b) return;
+    if(!c.url){ b.textContent='niet gekoppeld'; b.className='sync-badge'; t.textContent=''; }
+    else if(c.dirty){ b.textContent='wacht op versturen'; b.className='sync-badge warn'; t.textContent='· Drive …'; }
+    else { b.textContent='✓ '+(c.last||''); b.className='sync-badge ok'; t.textContent=c.last?'· Drive ✓ '+c.last:''; }
+    $('syncOff').hidden=!c.url;
+    if(msg!=null){ var s=$('syncStatus'); s.textContent=msg; s.className='status'+(kind?' '+kind:''); }
+  }
+  function syncSoon(){ var c=syncCfg(); if(!c.url) return; if(!c.dirty){ c.dirty=true; syncSet(c); } clearTimeout(syncTimer); syncTimer=setTimeout(syncNow, 4000); }
+  function syncNow(manual){
+    var c=syncCfg(); if(!c.url || syncBusy) return Promise.resolve(false);
+    if(!navigator.onLine){ if(manual) syncShow('Geen internet. Ik verstuur het zodra je weer online bent.','warn'); return Promise.resolve(false); }
+    syncBusy=true;
+    var body=JSON.stringify(Object.assign({}, state, {_sent:new Date().toISOString()}));
+    function done(ok, msg){
+      syncBusy=false; var c2=syncCfg();
+      if(ok){ c2.dirty=false; c2.last=nowHM()+' '+shortDate(todayStr()); syncSet(c2); syncShow(manual?msg:null, 'ok'); }
+      else { syncShow(manual?msg:null, 'warn'); }
+      return ok;
+    }
+    return fetch(c.url,{method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:body, redirect:'follow'})
+      .then(function(r){ return r.text(); })
+      .then(function(t){ var j=null; try{ j=JSON.parse(t); }catch(e){}
+        if(j && j.ok) return done(true, 'Verstuurd naar Google Drive ('+j.bonnen+' bonnen).');
+        return done(false, 'Google gaf een fout terug'+(j&&j.fout?': '+j.fout:'. Kijk of de koppel-link klopt en of de toegang op "Iedereen" staat.'));
+      })
+      .catch(function(){
+        // sommige browsers lezen het antwoord van Google niet: dan blind versturen
+        return fetch(c.url,{method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:body})
+          .then(function(){ return done(true, 'Verstuurd naar Google Drive.'); }, function(){ return done(false, 'Versturen lukte niet. Ik probeer het later opnieuw.'); });
+      });
+  }
+  window.addEventListener('online', function(){ if(syncCfg().dirty) syncNow(); });
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && syncCfg().dirty) syncNow(); });
   function save(okMsg){
     try{ persist(); render(); showImport(); status(okMsg||'Opgeslagen','ok'); }
     catch(e){ render(); status('Opslaan mislukt: het geheugen van de browser is vol of geblokkeerd.','warn'); }
@@ -316,6 +356,14 @@
     state.freeDrive=fr; state.rates={drive:rd,site:rs}; state.locOn=$('locOn').checked;
     save('Instellingen bewaard');
   };
+
+  $('syncSave').onclick=function(){
+    var u=$('syncUrl').value.trim();
+    if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)){ syncShow('Plak de Web-app-URL die begint met https://script.google.com/macros/s/','warn'); return; }
+    var c=syncCfg(); c.url=u; c.dirty=true; syncSet(c); syncShow('Bezig met versturen…');
+    syncNow(true);
+  };
+  $('syncOff').onclick=function(){ syncSet({}); $('syncUrl').value=''; syncShow('Ontkoppeld. Er wordt niets meer naar Drive gestuurd.'); };
 
   // ---------- bestanden aanbieden (deel-menu op iPhone, anders download) ----------
   function offerFile(blob, name){
@@ -708,6 +756,7 @@
   load().then(function(s){
     state=fix(s);
     fillBiz(); resetForm(); render(); showImport();
+    $('syncUrl').value=syncCfg().url||''; syncShow(); if(syncCfg().dirty) syncNow();
     try{ if(!localStorage.getItem(KEY)) persist(); }catch(e){}
     setInterval(tickRun, 5000);
     document.addEventListener('visibilitychange', function(){ if(!document.hidden) render(); });

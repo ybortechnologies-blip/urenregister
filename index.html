@@ -164,11 +164,14 @@ h3{font-size:18px;margin-top:4px}
 .check{flex-direction:row;align-items:center;gap:10px;font-size:15px;color:var(--ink);font-weight:500}
 .check input{width:22px;height:22px}
 @media (prefers-reduced-motion:no-preference){.primary,.ghost,.icon-btn,.dbtn,.tab{transition:transform .08s}.primary:active,.ghost:active,.icon-btn:active,.dbtn:active,.tab:active{transform:scale(.97)}}
+  .sync-badge{font-size:13px;font-weight:600;margin-left:6px}
+  .sync-badge.ok{color:#1a7f4b}.sync-badge.warn{color:#b45309}
+  #syncAt{margin-left:6px}
 </style>
 </head>
 <body>
 <div class="wrap" id="app">
-  <header class="top"><h1>Urenregister</h1><span class="saved" id="savedAt"></span></header>
+  <header class="top"><h1>Urenregister</h1><span class="saved"><span id="savedAt"></span><span id="syncAt"></span></span></header>
 
   <section class="panel" id="importPanel" hidden>
     <div class="sec-head"><h2>Je oude bonnen inladen</h2><p>Typ de code die Claude je gaf en tik op Inladen. Dit moet je maar één keer doen.</p></div>
@@ -305,6 +308,21 @@ h3{font-size:18px;margin-top:4px}
         <span class="hint">Zolang er gegevens ontbreken, staat er CONCEPT op de factuur en telt het factuurnummer niet op.</span>
         <div class="actions"><button class="ghost" id="saveBiz">Gegevens bewaren</button></div>
         <div class="status" id="status3" role="status"></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="panel" id="syncPanel">
+    <details id="syncDetails">
+      <summary>Koppeling met Google Drive <span class="sync-badge" id="syncBadge"></span></summary>
+      <div class="settings" style="margin-top:12px">
+        <span class="hint">Als dit gekoppeld is, stuurt de app je bonnen na elke wijziging automatisch naar je eigen Google Drive (map Urenregister). Zo kan Claude ze lezen en je facturen maken.</span>
+        <label for="syncUrl">Koppel-link (Web-app-URL van Google)<input type="url" id="syncUrl" placeholder="https://script.google.com/macros/s/.../exec" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <div class="actions">
+          <button class="primary" id="syncSave">Koppelen en nu versturen</button>
+          <button class="ghost" id="syncOff" hidden>Ontkoppelen</button>
+        </div>
+        <div class="status" id="syncStatus" role="status"></div>
       </div>
     </details>
   </section>
